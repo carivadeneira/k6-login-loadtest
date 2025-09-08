@@ -1,0 +1,32 @@
+Conclusiones – Prueba de Carga Login (k6) – 2025-09-08
+
+1) Alcance de la prueba
+   - Endpoint: POST https://fakestoreapi.com/auth/login
+   - Volumen objetivo: ≥ 20 TPS sostenidos durante 2 minutos.
+   - Criterios (SLA/SLO): p95 < 1.5 s, tasa de error < 3%, checks > 97% (status 200 + token).
+
+2) Conclusiones principales
+   - El script parametriza credenciales vía CSV y distribuye solicitudes en round‑robin, evitando reintentos artificiales que inflen el throughput.
+   - La configuración 'constant-arrival-rate' garantiza una tasa estable de peticiones; si el sistema no soporta la carga, k6 incrementa VUs y evidencia cola/latencia.
+   - Con estos criterios, la prueba permite afirmar de forma binaria el cumplimiento del SLA: 
+       • Cumple si p95 < 1.5 s y errores < 3%. 
+       • Incumple si cualquiera de los dos umbrales se supera.
+   - En APIs públicas como FakeStore es posible observar fluctuaciones de latencia y respuestas 429/5xx bajo 20 TPS. Si aparecen, el SLA no se cumple de forma consistente.
+
+3) Recomendaciones técnicas ante incumplimientos
+   - Activar keep‑alive / connection pooling en el backend y revisar límites de tasa (rate limiting) del proveedor.
+   - Reducir latencia de serialización: JSON más compacto, compresión HTTP y eliminación de cabeceras innecesarias.
+   - Implementar caching de autenticación (si aplica) o tokens de duración adecuada para evitar picos de login.
+   - Escalar horizontalmente la capa de API / balanceador en ventanas de pico; revisar timeouts en upstreams.
+   - Añadir observabilidad: métricas por endpoint y código de estado; trazas para detectar cuellos de botella exactos.
+
+4) Próximos pasos
+   - Ejecutar 3 corridas consecutivas para confirmar estabilidad (mediana y p95 consistentes).
+   - Incluir pruebas de picos (spike) y de resistencia (soak 15–30 min) para detectar degradación o fugas.
+   - Registrar los archivos 'textSummary.txt' y 'result.json' por cada corrida y adjuntarlos al informe.
+
+5) Plantilla para registrar resultados de tu corrida
+   - RPS efectivo medio: __________ req/s
+   - Latencia p50: ______ ms | p95: ______ ms | p99: ______ ms
+   - Error rate total: ______ % (códigos 4xx: ___ %, 5xx: ___ %)
+   - Conclusión SLA (cumple/no cumple): __________________________
